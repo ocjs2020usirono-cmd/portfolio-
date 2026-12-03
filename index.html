@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<!-- 外部との通信を一切禁止（生徒の文章が外に出ない設計） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>ワンペーパーポートフォリオ 地理総合</title>
+<style>
+  :root{
+    --fs: 10pt;                 /* 入力欄の文字サイズ（調整ボタンで変わる） */
+    --ink:#1f2933;
+    --teal:#2f6f78;
+    --head-bg:#e5f0f1;
+    --salmon:#fde5dd;
+    --salmon-line:#d9826a;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{
+    margin:0; background:#dfe3e6; color:var(--ink);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP","Noto Sans JP",sans-serif;
+    padding-bottom:34px;
+  }
+
+  /* ---------- ツールバー（印刷しない） ---------- */
+  .toolbar{
+    position:sticky; top:0; z-index:10; background:#26323a; color:#fff;
+    display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center;
+    padding:8px 12px;
+  }
+  .toolbar .grp{display:flex; align-items:center; gap:6px}
+  .toolbar button{
+    font:inherit; font-size:15px; font-weight:600; border:0; border-radius:8px;
+    padding:9px 14px; min-height:40px; background:#fff; color:#1f2933; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+  }
+  .toolbar button:active{transform:translateY(1px)}
+  .toolbar .primary{background:#2f9e6b;color:#fff}
+  .toolbar .danger{background:#c0392b;color:#fff}
+  .toolbar .small{padding:9px 12px; min-width:44px}
+  .toolbar .lbl{font-size:13px;opacity:.85}
+  .toolbar .fsval{min-width:3.6em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+  .toolbar .spacer{flex:1}
+  .status{font-size:12.5px; opacity:.9}
+  .status.warn{color:#ffd27a; opacity:1; font-weight:700}
+
+  /* ---------- 用紙 ---------- */
+  .stage{margin:12px auto 0}
+  .sheet{
+    width:210mm; height:296mm; background:#fff; padding:8mm 8mm 7mm;
+    display:flex; flex-direction:column; gap:3mm;
+    transform-origin:top left; box-shadow:0 2px 14px rgba(0,0,0,.25);
+    font-size:9pt; line-height:1.4;
+  }
+
+  /* 名前 */
+  .nameRow{display:flex; align-items:flex-end; gap:2mm; font-size:10.5pt; font-weight:700; flex:none}
+  .nameRow .sp{flex:1}
+  .nameRow input{
+    font:inherit; font-weight:500; font-size:11pt; color:var(--ink); border:0; border-bottom:1.2px solid #555;
+    border-radius:0; background:transparent; padding:1px 2px; text-align:center; outline:none; min-width:0;
+    -webkit-appearance:none; appearance:none;
+  }
+  .nameRow input:focus{background:#fffbe0}
+  .nameRow .w1{width:9mm} .nameRow .w2{width:11mm} .nameRow .w3{width:11mm} .nameRow .wn{width:62mm;text-align:left}
+
+  /* 入力欄（共通） */
+  .field{
+    border:1.4px solid var(--c,#444); background:#fff; display:flex; flex-direction:column; min-height:0;
+  }
+  .field > label{
+    flex:none; display:block; font-weight:700; font-size:8.5pt; color:var(--lc,var(--c,#444));
+    padding:.8mm 1.6mm 0;
+  }
+  .field > .hint{flex:none; font-size:7.8pt; color:#444; padding:0 1.6mm; font-weight:400}
+  .field textarea{
+    flex:1; min-height:0; width:100%; display:block; border:0; outline:none; resize:none; background:transparent;
+    font:inherit; font-size:var(--fs); line-height:1.5; color:#000;
+    padding:.8mm 1.6mm 1mm; overflow:auto;
+    -webkit-appearance:none; appearance:none; border-radius:0;
+  }
+  .field:focus-within{box-shadow:0 0 0 2px rgba(255,200,0,.65)}
+  .field.over{outline:2px dashed #e11d48; outline-offset:1px}
+
+  /* 頭 */
+  .head{
+    flex:none; background:var(--head-bg); border:1.4px solid #8db8bd; padding:2.2mm 3mm 3mm;
+    display:flex; flex-direction:column; gap:1.6mm; height:50mm;
+  }
+  .head h2{margin:0; text-align:center; font-size:11pt; color:var(--teal); letter-spacing:.08em}
+  .head .q{margin:0; text-align:center; font-size:11.5pt; font-weight:800; line-height:1.5}
+  .head .field{flex:1; --c:#333}
+  .head .field > label{color:var(--teal)}
+
+  /* 足 */
+  .feet{flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,1fr); gap:0; border:1.4px solid #aab4bb}
+  .col{
+    display:flex; flex-direction:column; min-height:0; padding:1.6mm 1.6mm 2mm; background:var(--bg);
+    border-right:1.4px solid #aab4bb;
+  }
+  .col:last-child{border-right:0}
+  .col .tag{font-size:8.5pt; font-weight:800; color:var(--c); flex:none}
+  .col .vq{margin:.4mm 0 1.6mm; font-size:8.6pt; font-weight:800; line-height:1.45; height:18mm; flex:none; overflow:hidden}
+  .col .field{--c:var(--c)}
+  .col .f1{flex:1.35}
+  .col .f2{flex:.8}
+  .col .f3{flex:1.5}
+  .col .f1>label,.col .f3>label{color:#e0701a}
+  .col .f2>label{color:#e0701a; font-size:7.8pt}
+  .col .arrow{flex:none; height:6.5mm; display:flex; align-items:center; justify-content:center; color:var(--c); font-size:13pt; line-height:1}
+
+  .c2{--c:#1f9d55; --bg:#f1faf4}
+  .c3{--c:#e0701a; --bg:#fff6ec}
+  .c4{--c:#5b3f8c; --bg:#f3f0f9}
+  .c5{--c:#1aa7e0; --bg:#eaf6fc}
+  .c3 .f1>label,.c3 .f2>label,.c3 .f3>label{color:#b85410}
+
+  /* 下段 */
+  .bottom{flex:none; height:60mm; display:grid; grid-template-columns:1.7fr 1fr; gap:3mm}
+  .bottom .field{--c:var(--salmon-line); background:var(--salmon); border-width:1.4px}
+  .bottom .field > label{font-size:10pt; color:#8a3a26}
+  .bottom .field textarea{background:transparent}
+  .bottom .field > .hint{padding-bottom:.4mm}
+
+  /* ---------- 注意書き（画面の隅・印刷しない） ---------- */
+  .notice{
+    position:fixed; left:0; right:0; bottom:0; z-index:9;
+    background:rgba(38,50,58,.92); color:#e8edf0; font-size:10.5px; line-height:1.45;
+    padding:5px 12px; text-align:center;
+  }
+
+  /* ---------- AI結果の貼り付けダイアログ ---------- */
+  .toolbar .accent{background:#f4b400;color:#1f2933}
+  .modal{position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.55); display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:16px 10px 50px}
+  .modal[hidden]{display:none}
+  .dlg{background:#fff; width:100%; max-width:680px; border-radius:12px; padding:16px 18px 18px; box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  .dlg h3{margin:0 0 10px; font-size:18px}
+  .dlg .step{margin:14px 0 6px; font-weight:700; font-size:14px; color:#2f6f78}
+  .dlg select,.dlg textarea,.dlg button{font:inherit; font-size:16px}
+  .dlg select{width:100%; padding:9px 8px; border:1.5px solid #888; border-radius:8px; background:#fff}
+  .dlg textarea{width:100%; border:1.5px solid #888; border-radius:8px; padding:8px; line-height:1.5; resize:vertical; display:block}
+  .dlg textarea.ro{background:#f3f5f6; font-size:13px; color:#333}
+  .dlg .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px}
+  .dlg button{border:0; border-radius:8px; padding:10px 16px; min-height:42px; font-weight:700; background:#e5e9ec; color:#1f2933; cursor:pointer}
+  .dlg button.ok{background:#2f9e6b; color:#fff}
+  .dlg button:disabled{opacity:.45}
+  .dlg .msg{font-size:13px; color:#555}
+  .dlg .msg.warn{color:#b45309; font-weight:700}
+  .dlg .pv label{display:block; margin:8px 0 3px; font-weight:700; font-size:14px}
+  .dlg .help{font-size:12.5px; color:#555; margin:4px 0 0}
+
+  /* ---------- 印刷 ---------- */
+  @page{ size:A4 portrait; margin:0 }
+  @media print{
+    html,body{background:#fff !important; padding:0 !important; margin:0 !important}
+    .toolbar,.notice,.modal{display:none !important}
+    .stage{width:210mm !important; height:296mm !important; margin:0 !important}
+    .sheet{transform:none !important; box-shadow:none !important; margin:0 !important}
+    .field.over{outline:0}
+    .field textarea{overflow:hidden}
+    .field:focus-within{box-shadow:none}
+    .nameRow input:focus{background:transparent}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar" role="toolbar" aria-label="操作">
+  <div class="grp"><button id="btnPrint" class="primary">🖨 印刷 / PDF</button>
+    <button id="btnPaste" class="accent">💬 AIの結果を貼り付け</button></div>
+  <div class="grp">
+    <span class="lbl">文字サイズ</span>
+    <button id="btnDown" class="small" aria-label="文字を小さく">A−</button>
+    <span id="fsVal" class="fsval">10pt</span>
+    <button id="btnUp" class="small" aria-label="文字を大きく">A＋</button>
+    <button id="btnAuto">自動調整</button>
+  </div>
+  <span id="status" class="status"></span>
+  <span class="spacer"></span>
+  <div class="grp"><button id="btnBackup">💾 バックアップ</button><button id="btnClear" class="danger">全部消す</button></div>
+</div>
+
+<div class="stage" id="stage">
+  <main class="sheet" id="sheet">
+
+    <!-- 1. 名前 -->
+    <div class="nameRow">
+      <input class="w1" data-key="grade" inputmode="numeric" aria-label="学年" maxlength="2" autocomplete="off"><span>年</span>
+      <input class="w2" data-key="class" inputmode="numeric" aria-label="組" maxlength="3" autocomplete="off"><span>組</span>
+      <input class="w3" data-key="number" inputmode="numeric" aria-label="番" maxlength="3" autocomplete="off"><span>番</span>
+      <span class="sp"></span>
+      <span>名前</span>
+      <input class="wn" data-key="name" aria-label="名前" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+
+    <!-- 2. 頭 -->
+    <section class="head">
+      <h2>単元を貫く問い</h2>
+      <p class="q">EU統合で人・モノ・文化の結び付きが強まる中で、<br>ヨーロッパの人々の『国境』と『ともに生きること』への考え方は、どう変わってきたのか</p>
+      <div class="field">
+        <label for="t-first">第1時の予想 ― 今の自分の答え（単元の最初に書く。後で直さず、残しておく）</label>
+        <textarea id="t-first" data-key="first" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      </div>
+    </section>
+
+    <!-- 3. 足（JSで4列を生成） -->
+    <section class="feet" id="feet"></section>
+
+    <!-- 4. 下段 -->
+    <section class="bottom">
+      <div class="field">
+        <label for="t-answer">単元末 ― 単元を貫く問いへの自分の答え</label>
+        <div class="hint">これまでのポートフォリオに記入した内容を振り返りながら書く。</div>
+        <textarea id="t-answer" data-key="answer" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      </div>
+      <div class="field">
+        <label for="t-change">考えの変化</label>
+        <div class="hint">第1時の予想と比べて、自分の考えはどう変わったか。</div>
+        <textarea id="t-change" data-key="change" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">AIとの対話の結果を、ポートフォリオに入れる</h3>
+
+    <div class="step">① どの時間の分？</div>
+    <select id="pSel" aria-label="時間を選ぶ">
+      <option value="2">第2時（農業）</option>
+      <option value="3">第3時（工業）</option>
+      <option value="4">第4時（人の移動）</option>
+      <option value="5">第5時（環境への取り組み）</option>
+      <option value="1">第1時の予想</option>
+      <option value="9">単元末（答え・考えの変化）</option>
+    </select>
+
+    <div class="step">② AIに渡す指示文をコピーして、AIとの対話の最初に貼る</div>
+    <textarea id="promptBox" class="ro" rows="5" readonly aria-label="AIへの指示文"></textarea>
+    <div class="row"><button id="btnCopyPrompt">📋 指示文をコピー</button><span class="msg" id="copyMsg"></span></div>
+    <p class="help">対話が終わったら、AIに「まとめて」と伝えると、この指示文のとおりの形で出力されます。</p>
+
+    <div class="step">③ AIが出力した文章を、そのまま貼り付ける</div>
+    <textarea id="pasteBox" rows="6" placeholder="ここに貼り付け（【授業で加わった視点】【授業後の考え】のような見出しごとに自動で振り分けます）" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div class="msg" id="parseMsg" style="margin-top:6px"></div>
+
+    <div class="step">④ 内容を確認・直してから、入れる</div>
+    <div class="pv" id="pv"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnApply" class="ok" disabled>ポートフォリオに入れる</button>
+      <button id="btnClose">閉じる</button>
+    </div>
+    <p class="help">※ 入れたあとも、ポートフォリオの欄で自分の言葉に直せます。AIの文章はそのまま写さず、自分の考えとして確認しましょう。</p>
+  </div>
+</div>
+
+<div class="modal" id="bmodal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <h3 id="bTitle">バックアップ（保存・復元）</h3>
+    <p class="help" style="margin-top:0">入力内容はこの端末のブラウザの中にしかありません。ブラウザのデータを消したり、端末を変えたりすると消えるので、ときどきファイルに残しておくと安心です。ファイルには名前や文章が入っているので、自分で大切に保管してください。</p>
+
+    <div class="step">■ 今の内容をファイルに保存する</div>
+    <div class="row"><button id="btnExport" class="ok">💾 ファイルに保存</button>
+      <button id="btnExportCopy">📋 文字としてコピー</button></div>
+    <div class="msg" id="bMsg1" style="margin-top:6px"></div>
+    <p class="help">iPadでは「ダウンロード」や「ファイル」アプリに保存されます。ファイルが使えないときは「文字としてコピー」を、メモアプリなどに貼って残せます。</p>
+
+    <div class="step">■ ファイルから元に戻す</div>
+    <input type="file" id="importFile" accept=".json,application/json,text/plain" style="font-size:16px;max-width:100%">
+    <div class="step" style="margin-top:12px">■ コピーした文字から元に戻す</div>
+    <textarea id="importText" rows="3" placeholder="コピーしておいた文字をここに貼り付け" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div class="row"><button id="btnImportText">この文字から戻す</button></div>
+    <div class="msg" id="bMsg2" style="margin-top:6px"></div>
+    <p class="help">※ 戻すと、今の入力内容は置き換わります。</p>
+    <div class="row" style="margin-top:10px"><button id="btnBClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="notice">
+  📌 入力内容は、この端末のこのブラウザの中にだけ自動保存されます（外部には送信されません）。別の端末・別のブラウザには引き継がれず、ブラウザのデータを消去すると内容も消えます。提出する前に「印刷 / PDF」やスクリーンショットで残しておきましょう。
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var STORE_KEY = 'onepaper-portfolio:geo-eu:v1';
+  var FS_DEFAULT = 10, FS_MIN = 5, FS_MAX = 14, FS_STEP = 0.5, FS_AUTO_MAX = 12;
+
+  var COLS = [
+    {n:2, theme:'農業',             cls:'c2', q:'農業から見ると、ヨーロッパの人々は『国境』と『ともに生きること』をどのように考えているだろう'},
+    {n:3, theme:'工業',             cls:'c3', q:'工業から見ると、ヨーロッパの人々は『国境』と『ともに生きること』をどのように考えているだろう'},
+    {n:4, theme:'人の移動',         cls:'c4', q:'人の移動から見ると、ヨーロッパの人々は『国境』と『ともに生きること』をどのように考えているだろう'},
+    {n:5, theme:'環境への取り組み', cls:'c5', q:'環境への取り組みから見ると、ヨーロッパの人々は『国境』と『ともに生きること』をどのように考えているだろう'}
+  ];
+
+  /* ---- 4列の生成 ---- */
+  var feet = document.getElementById('feet');
+  var html = '';
+  COLS.forEach(function(c){
+    var k = 'p' + c.n;
+    html += '<div class="col ' + c.cls + '">' +
+      '<div class="tag">第' + c.n + '時（' + c.theme + '）</div>' +
+      '<p class="vq">' + c.q + '</p>' +
+      field('f1', k + '-1', '最初の考え') +
+      '<div class="arrow" aria-hidden="true">▼</div>' +
+      field('f2', k + '-2', '授業で加わった視点') +
+      '<div class="arrow" aria-hidden="true">▼</div>' +
+      field('f3', k + '-3', '授業後の考え') +
+      '</div>';
+  });
+  feet.innerHTML = html;
+  function field(cls, key, label){
+    return '<div class="field ' + cls + '"><label for="t-' + key + '">' + label + '</label>' +
+           '<textarea id="t-' + key + '" data-key="' + key + '" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div>';
+  }
+
+  /* ---- 状態 ---- */
+  var sheet = document.getElementById('sheet');
+  var stage = document.getElementById('stage');
+  var statusEl = document.getElementById('status');
+  var fsVal = document.getElementById('fsVal');
+  var inputs = Array.prototype.slice.call(document.querySelectorAll('[data-key]'));
+  var storageOK = true;
+  var state = { v:1, fs:FS_DEFAULT, f:{} };
+
+  function load(){
+    try{
+      var raw = window.localStorage.getItem(STORE_KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && typeof o === 'object'){
+          if(typeof o.fs === 'number' && o.fs >= FS_MIN && o.fs <= FS_MAX) state.fs = o.fs;
+          if(o.f && typeof o.f === 'object') state.f = o.f;
+        }
+      }
+    }catch(e){ storageOK = false; }
+  }
+  var saveTimer = null;
+  function save(){
+    try{
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      storageOK = true;
+      var d = new Date();
+      setStatus('✔ 保存しました ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
+    }catch(e){
+      storageOK = false;
+      setStatus('⚠ この環境では保存できません（プライベートブラウズ等）。印刷かスクリーンショットで残してください。', true);
+    }
+  }
+  function pad(n){ return (n<10?'0':'') + n; }
+  function setStatus(msg, warn){
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (warn ? ' warn' : '');
+  }
+
+  function applyToDom(){
+    inputs.forEach(function(el){
+      var k = el.getAttribute('data-key');
+      var v = (typeof state.f[k] === 'string') ? state.f[k] : '';
+      el.value = v;
+    });
+    // 学年の初期値は「1」（保存データが無い場合のみ）
+    var g = document.querySelector('[data-key="grade"]');
+    if(!('grade' in state.f)) g.value = '1';
+  }
+
+  /* ---- 文字サイズ ---- */
+  function setFs(v, persist){
+    v = Math.max(FS_MIN, Math.min(FS_MAX, Math.round(v*2)/2));
+    state.fs = v;
+    sheet.style.setProperty('--fs', v + 'pt');
+    fsVal.textContent = v + 'pt';
+    if(persist) save();
+    checkOverflow();
+  }
+  function overflowing(){
+    return inputs.filter(function(el){
+      return el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight + 1;
+    });
+  }
+  function checkOverflow(){
+    var over = overflowing();
+    inputs.forEach(function(el){
+      if(el.tagName === 'TEXTAREA') el.parentNode.classList.toggle('over', over.indexOf(el) >= 0);
+    });
+    return over.length;
+  }
+  function autoFit(){
+    var v = FS_AUTO_MAX;
+    for(; v >= FS_MIN; v -= FS_STEP){
+      sheet.style.setProperty('--fs', v + 'pt');
+      if(overflowing().length === 0) break;
+    }
+    if(v < FS_MIN) v = FS_MIN;
+    setFs(v, true);
+    var n = checkOverflow();
+    if(n) setStatus('⚠ 最小サイズでも ' + n + ' 欄がはみ出しています（赤い点線）。文章を短くしてください。', true);
+  }
+
+  /* ---- 入力 → 自動保存 ---- */
+  document.addEventListener('input', function(e){
+    var el = e.target;
+    var k = el.getAttribute && el.getAttribute('data-key');
+    if(!k) return;
+    state.f[k] = el.value;
+    save();
+    if(el.tagName === 'TEXTAREA'){
+      checkOverflow();
+      if(el.scrollHeight > el.clientHeight + 1) setStatus('⚠ 欄からはみ出しています。「自動調整」か A− で文字を小さくできます。', true);
+    }
+  });
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) save(); });
+
+  /* ---- ボタン ---- */
+  document.getElementById('btnDown').addEventListener('click', function(){ setFs(state.fs - FS_STEP, true); });
+  document.getElementById('btnUp').addEventListener('click',   function(){ setFs(state.fs + FS_STEP, true); });
+  document.getElementById('btnAuto').addEventListener('click', autoFit);
+
+  document.getElementById('btnPrint').addEventListener('click', function(){
+    var n = checkOverflow();
+    if(n && !window.confirm(n + ' 個の欄で文字がはみ出しています（印刷では切れてしまいます）。\nこのまま印刷しますか？\n\n［キャンセル］→「自動調整」で文字を小さくできます。')) return;
+    window.print();
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function(){
+    if(!window.confirm('入力した内容をすべて消します。\nこの操作は元に戻せません。\n\n本当に全部消してよいですか？')) return;
+    try{ window.localStorage.removeItem(STORE_KEY); }catch(e){}
+    state = { v:1, fs:FS_DEFAULT, f:{} };
+    applyToDom();
+    setFs(FS_DEFAULT, false);
+    setStatus('すべて消しました。');
+  });
+
+  /* ---- 画面幅に合わせて用紙を縮小表示（印刷には影響しない） ---- */
+  function fit(){
+    var w = sheet.offsetWidth, h = sheet.offsetHeight;
+    var avail = document.documentElement.clientWidth - 16;
+    var s = Math.min(1, avail / w);
+    sheet.style.transform = (s < 1) ? 'scale(' + s + ')' : '';
+    stage.style.width  = Math.round(w * s) + 'px';
+    stage.style.height = Math.round(h * s) + 'px';
+  }
+  function clearFit(){ stage.style.width = ''; stage.style.height = ''; sheet.style.transform = ''; }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 200); });
+  window.addEventListener('beforeprint', clearFit);
+  window.addEventListener('afterprint', fit);
+
+  /* ================= AIの結果の貼り付け ================= */
+  var Q_UNIT = 'EU統合で人・モノ・文化の結び付きが強まる中で、ヨーロッパの人々の『国境』と『ともに生きること』への考え方は、どう変わってきたのか';
+  var LABEL = {
+    view:   {name:'授業で加わった視点', alt:['授業で加わった視点','加わった視点','新しい視点','授業で加わった見方']},
+    after:  {name:'授業後の考え',       alt:['授業後の考え','授業後の自分の考え']},
+    first:  {name:'第1時の予想',       alt:['第1時の予想','第１時の予想','1時の予想','予想']},
+    answer: {name:'単元末の答え',       alt:['単元末の答え','単元を貫く問いへの自分の答え','単元末','自分の答え']},
+    change: {name:'考えの変化',         alt:['考えの変化','変化']}
+  };
+  function targets(p){
+    if(p === 1) return [{id:'first', key:'first', L:LABEL.first, len:'100〜150字'}];
+    if(p === 9) return [{id:'answer', key:'answer', L:LABEL.answer, len:'250〜350字'},
+                        {id:'change', key:'change', L:LABEL.change, len:'100〜150字'}];
+    return [{id:'view',  key:'p'+p+'-2', L:LABEL.view,  len:'60〜100字'},
+            {id:'after', key:'p'+p+'-3', L:LABEL.after, len:'100〜150字'}];
+  }
+  function colInfo(p){ for(var i=0;i<COLS.length;i++) if(COLS[i].n === p) return COLS[i]; return null; }
+
+  function buildPrompt(p){
+    var t = targets(p), head, lines = [];
+    if(p === 1){
+      head = '私は高校「地理総合」の生徒です。単元を貫く問いは「' + Q_UNIT + '」です。\n' +
+        '今から、この問いに対する今の自分の予想を、あなたとの対話で整理します。答えを教えず、私が自分の言葉で考えられるように、短い質問を1つずつ返してください。';
+    }else if(p === 9){
+      head = '私は高校「地理総合」の生徒です。単元を貫く問いは「' + Q_UNIT + '」です。\n' +
+        '第1〜5時の学習を振り返り、問いへの自分の答えと、第1時の予想からの考えの変化を整理したいです。答えを教えず、私が自分の言葉で考えられるように、短い質問を1つずつ返してください。';
+    }else{
+      var c = colInfo(p);
+      head = '私は高校「地理総合」の生徒です。単元を貫く問いは「' + Q_UNIT + '」です。\n' +
+        '今日は第' + p + '時（' + c.theme + '）で、観点の問いは「' + c.q + '」です。\n' +
+        'まず私の「最初の考え」を聞いてください。そのあと、' + c.theme + 'に関する事実や資料の見方を紹介したり、質問を返したりして、私が新しい視点に気づけるように対話してください。答えを一方的に教えすぎないでください。';
+    }
+    lines.push(head);
+    lines.push('');
+    lines.push('私が「まとめて」と言ったら、私が実際に話した内容だけをもとに、私の言葉づかい（です・ます調でなくてよい）で、次の形式「だけ」で出力してください。見出しの【 】は変えないでください。前置きや補足は書かないでください。');
+    lines.push('');
+    t.forEach(function(x){
+      var hint = (p===1) ? '今の自分の予想' :
+                 (x.id==='view')   ? '対話で新しく気づいた見方・知識' :
+                 (x.id==='after')  ? '観点の問いに対する、授業後の自分の考え' :
+                 (x.id==='answer') ? '第1〜5時を振り返った、単元を貫く問いへの自分の答え' :
+                                     '第1時の予想と比べて、自分の考えがどう変わったか';
+      lines.push('【' + x.L.name + '】');
+      lines.push('（' + hint + '。' + x.len + '）');
+      lines.push('');
+    });
+    return lines.join('\n').replace(/\n+$/,'');
+  }
+
+  function parseAI(text, p){
+    var t = targets(p), found = [];
+    // 見出しの位置を探す
+    t.forEach(function(x){
+      var best = null;
+      x.L.alt.forEach(function(a){
+        var re = new RegExp('(^|\\n)[ \\t\\u3000#＃■□●◆▼▶・*＊\\-\\[【「『(（]*' + a + '[ \\t\\u3000*＊\\]】」』)）]*[:：]?[ \\t\\u3000]*', 'g');
+        var m;
+        while((m = re.exec(text)) !== null){
+          var start = m.index + (m[1] ? m[1].length : 0);
+          if(!best || start < best.start || (start === best.start && m[0].length > best.len)) best = {start:start, end:m.index + m[0].length, len:m[0].length};
+          if(m[0].length === 0) re.lastIndex++;
+        }
+      });
+      if(best) found.push({t:x, start:best.start, end:best.end});
+    });
+    found.sort(function(a,b){ return a.start - b.start; });
+    var out = {};
+    found.forEach(function(f, i){
+      var stop = (i+1 < found.length) ? found[i+1].start : text.length;
+      var body = text.slice(f.end, stop);
+      body = body.replace(/^\s*[（(][^）)\n]{0,60}(字|文)[^）)\n]{0,20}[）)]\s*\n?/, '')  // 指示文のヒントが残っていたら除去
+                 .replace(/\*\*/g,'').replace(/^\s*[-*＊]\s+/gm,'').replace(/^\s*---+\s*$/gm,'').trim();
+      out[f.t.id] = body;
+    });
+    return out;
+  }
+
+  var modal = document.getElementById('modal');
+  var pSel = document.getElementById('pSel');
+  var promptBox = document.getElementById('promptBox');
+  var pasteBox = document.getElementById('pasteBox');
+  var parseMsg = document.getElementById('parseMsg');
+  var pv = document.getElementById('pv');
+  var btnApply = document.getElementById('btnApply');
+  var copyMsg = document.getElementById('copyMsg');
+  var pvBoxes = {};
+
+  function currentP(){ return parseInt(pSel.value, 10); }
+  function renderPreview(){
+    var p = currentP(); pv.innerHTML = ''; pvBoxes = {};
+    targets(p).forEach(function(x){
+      var lab = document.createElement('label'); lab.textContent = '→ 「' + x.L.name + '」欄に入る内容';
+      var ta = document.createElement('textarea'); ta.rows = 4; ta.spellcheck = false;
+      ta.setAttribute('aria-label', x.L.name);
+      ta.addEventListener('input', updateApply);
+      pv.appendChild(lab); pv.appendChild(ta); pvBoxes[x.id] = ta;
+    });
+    promptBox.value = buildPrompt(p);
+    copyMsg.textContent = '';
+    doParse();
+  }
+  function doParse(){
+    var p = currentP(), text = pasteBox.value;
+    if(!text.trim()){ parseMsg.textContent = ''; parseMsg.className = 'msg'; Object.keys(pvBoxes).forEach(function(k){ pvBoxes[k].value=''; }); updateApply(); return; }
+    var res = parseAI(text, p), miss = [];
+    targets(p).forEach(function(x){
+      if(res[x.id]) pvBoxes[x.id].value = res[x.id]; else { pvBoxes[x.id].value = ''; miss.push(x.L.name); }
+    });
+    if(miss.length === targets(p).length){
+      parseMsg.className = 'msg warn';
+      parseMsg.textContent = '見出し（' + targets(p).map(function(x){return '【'+x.L.name+'】';}).join('・') + '）が見つかりませんでした。下の欄に手で入れるか、AIに「指示した形式で出し直して」と頼んでください。';
+    }else if(miss.length){
+      parseMsg.className = 'msg warn';
+      parseMsg.textContent = '「' + miss.join('」「') + '」は見つかりませんでした。必要なら下の欄に入れてください。';
+    }else{
+      parseMsg.className = 'msg'; parseMsg.textContent = '✔ 読み取れました。内容を確認してください。';
+    }
+    updateApply();
+  }
+  function updateApply(){
+    var any = Object.keys(pvBoxes).some(function(k){ return pvBoxes[k].value.trim() !== ''; });
+    btnApply.disabled = !any;
+  }
+  function openModal(){ modal.hidden = false; renderPreview(); }
+  function closeModal(){ modal.hidden = true; }
+
+  document.getElementById('btnPaste').addEventListener('click', openModal);
+  document.getElementById('btnClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+  pSel.addEventListener('change', function(){ pasteBox.value = ''; renderPreview(); });
+  pasteBox.addEventListener('input', doParse);
+  promptBox.addEventListener('focus', function(){ promptBox.select(); });
+
+  document.getElementById('btnCopyPrompt').addEventListener('click', function(){
+    var txt = promptBox.value;
+    function fallback(){
+      try{
+        promptBox.focus(); promptBox.select(); promptBox.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        copyMsg.textContent = ok ? '✔ コピーしました' : '枠を長押しして「コピー」してください';
+      }catch(e){ copyMsg.textContent = '枠を長押しして「コピー」してください'; }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ copyMsg.textContent = '✔ コピーしました'; }, fallback);
+    }else fallback();
+  });
+
+  btnApply.addEventListener('click', function(){
+    var p = currentP(), list = targets(p), over = [], todo = [];
+    list.forEach(function(x){
+      var v = pvBoxes[x.id].value.trim();
+      if(!v) return;
+      todo.push({key:x.key, v:v, name:x.L.name});
+      var cur = state.f[x.key];
+      if(typeof cur === 'string' && cur.trim() !== '') over.push(x.L.name);
+    });
+    if(!todo.length) return;
+    if(over.length && !window.confirm('「' + over.join('」「') + '」には、すでに文章が入っています。\n上書きしますか？')) return;
+    todo.forEach(function(it){
+      state.f[it.key] = it.v;
+      var el = document.querySelector('[data-key="' + it.key + '"]');
+      if(el) el.value = it.v;
+    });
+    save();
+    var n = checkOverflow();
+    if(n) autoFit();
+    closeModal();
+    pasteBox.value = '';
+    var m = '✔ ' + todo.map(function(i){return i.name;}).join('・') + ' を入れました。';
+    if(n) m += '（はみ出したので文字サイズを自動調整しました）';
+    setStatus(m);
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  /* ================= バックアップ ================= */
+  var APP_ID = 'onepaper-portfolio-geo-eu';
+  var bmodal = document.getElementById('bmodal');
+  var bMsg1 = document.getElementById('bMsg1'), bMsg2 = document.getElementById('bMsg2');
+  var importText = document.getElementById('importText');
+
+  function backupJSON(){
+    return JSON.stringify({app:APP_ID, v:1, savedAt:new Date().toISOString(), fs:state.fs, f:state.f}, null, 1);
+  }
+  function backupFileName(){
+    var d = new Date();
+    return 'chiri-portfolio-backup_' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+  }
+  function parseBackup(text){
+    var o;
+    try{ o = JSON.parse(text); }catch(e){ return {err:'読み込めませんでした（バックアップのファイルではないようです）。'}; }
+    if(!o || o.app !== APP_ID || !o.f || typeof o.f !== 'object') return {err:'このポートフォリオのバックアップではありません。'};
+    var f = {};
+    inputs.forEach(function(el){
+      var k = el.getAttribute('data-key');
+      if(typeof o.f[k] === 'string') f[k] = o.f[k].slice(0, 5000);
+    });
+    var fs = (typeof o.fs === 'number' && o.fs >= FS_MIN && o.fs <= FS_MAX) ? o.fs : state.fs;
+    return {f:f, fs:fs, at:o.savedAt};
+  }
+  function restoreFrom(text, msgEl){
+    var r = parseBackup(text);
+    if(r.err){ msgEl.className = 'msg warn'; msgEl.textContent = '⚠ ' + r.err; return; }
+    var n = Object.keys(r.f).filter(function(k){ return r.f[k].trim() !== ''; }).length;
+    if(!window.confirm('バックアップ（入力のある欄: ' + n + '）から元に戻します。\n今の入力内容は置き換わります。よろしいですか？')) return;
+    state.f = r.f;
+    applyToDom();
+    setFs(r.fs, false);
+    save();
+    msgEl.className = 'msg'; msgEl.textContent = '✔ 元に戻しました。';
+    setStatus('✔ バックアップから元に戻しました。');
+  }
+  function bopen(){ bMsg1.textContent = ''; bMsg2.textContent = ''; importText.value = ''; document.getElementById('importFile').value = ''; bmodal.hidden = false; }
+  function bclose(){ bmodal.hidden = true; }
+
+  document.getElementById('btnBackup').addEventListener('click', bopen);
+  document.getElementById('btnBClose').addEventListener('click', bclose);
+  bmodal.addEventListener('click', function(e){ if(e.target === bmodal) bclose(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !bmodal.hidden) bclose(); });
+
+  document.getElementById('btnExport').addEventListener('click', function(){
+    try{
+      var blob = new Blob([backupJSON()], {type:'application/json'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = backupFileName();
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      bMsg1.className = 'msg'; bMsg1.textContent = '✔ 保存しました（' + a.download + '）。';
+    }catch(e){
+      bMsg1.className = 'msg warn'; bMsg1.textContent = '⚠ ファイルにできませんでした。「文字としてコピー」を使ってください。';
+    }
+  });
+  document.getElementById('btnExportCopy').addEventListener('click', function(){
+    var txt = backupJSON();
+    function fb(){
+      var ta = document.createElement('textarea'); ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+      bMsg1.className = ok ? 'msg' : 'msg warn';
+      bMsg1.textContent = ok ? '✔ コピーしました。メモアプリなどに貼って残してください。' : '⚠ コピーできませんでした。「ファイルに保存」を使ってください。';
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ bMsg1.className='msg'; bMsg1.textContent = '✔ コピーしました。メモアプリなどに貼って残してください。'; }, fb);
+    }else fb();
+  });
+  document.getElementById('importFile').addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(file.size > 2000000){ bMsg2.className = 'msg warn'; bMsg2.textContent = '⚠ ファイルが大きすぎます。'; return; }
+    var rd = new FileReader();
+    rd.onload = function(){ restoreFrom(String(rd.result), bMsg2); e.target.value = ''; };
+    rd.onerror = function(){ bMsg2.className = 'msg warn'; bMsg2.textContent = '⚠ ファイルを読めませんでした。'; };
+    rd.readAsText(file);
+  });
+  document.getElementById('btnImportText').addEventListener('click', function(){
+    if(!importText.value.trim()){ bMsg2.className = 'msg warn'; bMsg2.textContent = '⚠ 文字を貼り付けてください。'; return; }
+    restoreFrom(importText.value, bMsg2);
+  });
+
+  /* ---- 起動 ---- */
+  load();
+  applyToDom();
+  sheet.style.setProperty('--fs', state.fs + 'pt');
+  fsVal.textContent = state.fs + 'pt';
+  fit();
+  if(!storageOK) setStatus('⚠ この環境では保存できません（プライベートブラウズ等）。', true);
+  else setStatus('入力すると自動で保存されます。');
+  setTimeout(checkOverflow, 50);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fit(); checkOverflow(); });
+})();
+</script>
+</body>
+</html>
